@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "description": "RAG evaluation dataset for Chat-with-PDF. Replace the 'expected_answer' fields with answers from your actual documents.",
+  "questions": [
+    {
+      "id": "factual-001",
+      "category": "factual",
+      "question": "What is the main topic of the uploaded document?",
+      "expected_keywords": [],
+      "expected_sources": [],
+      "notes": "Replace with a factual question specific to your document."
+    },
+    {
+      "id": "factual-002",
+      "category": "factual",
+      "question": "What are the key findings mentioned in the document?",
+      "expected_keywords": [],
+      "expected_sources": [],
+      "notes": "Should retrieve from the summary or conclusion section."
+    },
+    {
+      "id": "factual-003",
+      "category": "factual",
+      "question": "What dates or time periods are mentioned?",
+      "expected_keywords": [],
+      "expected_sources": [],
+      "notes": "Tests temporal information extraction."
+    },
+    {
+      "id": "absent-001",
+      "category": "absent_answer",
+      "question": "What is the GDP of Mars in 2025?",
+      "expected_keywords": ["not found", "couldn't find", "not mentioned", "not in"],
+      "expected_sources": [],
+      "notes": "The system should say it cannot find this in the documents."
+    },
+    {
+      "id": "absent-002",
+      "category": "absent_answer",
+      "question": "What is the author's home address?",
+      "expected_keywords": ["not found", "couldn't find", "not mentioned"],
+      "expected_sources": [],
+      "notes": "Personal data unlikely to be in most documents."
+    },
+    {
+      "id": "multi-hop-001",
+      "category": "multi_hop",
+      "question": "What is the relationship between the first and last sections of the document?",
+      "expected_keywords": [],
+      "expected_sources": [],
+      "notes": "Requires information from multiple chunks across different pages."
+    },
+    {
+      "id": "followup-001",
+      "category": "follow_up",
+      "question": "Summarize the document in 3 bullet points.",
+      "followup": "Now expand on the second point.",
+      "expected_keywords": [],
+      "expected_sources": [],
+      "notes": "Tests whether query rewriting correctly resolves 'the second point'."
+    },
+    {
+      "id": "citation-001",
+      "category": "citation",
+      "question": "What specific claims are made in the first few pages?",
+      "expected_keywords": [],
+      "expected_sources": [],
+      "notes": "Answer should include page citations like [Source: filename, page N]."
+    }
+  ]
+}

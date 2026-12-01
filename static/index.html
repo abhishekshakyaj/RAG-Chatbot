@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="description" content="Chat-with-PDF: Neo-Brutalist production RAG chatbot powered by Google Gemini and FAISS. Grounded document questions, exact page citations, and real-time streaming."/>
+<title>RAG Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+<div id="toast-container"></div>
+
+<div id="app">
+
+  <!-- ── SIDEBAR ──────────────────────────────────────────── -->
+  <aside id="sidebar">
+
+    <!-- Brand -->
+    <div class="sb-brand">
+      <div class="sb-brand-row">
+        <div class="sb-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M9 15h1a2 2 0 0 0 2-2v-1a2 2 0 0 0-2-2H9v5z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="sb-title">CHAT-WITH-PDF</div>
+          <div class="sb-sub">GEMINI · FAISS RAG</div>
+        </div>
+      </div>
+      <span class="badge">v2.0</span>
+    </div>
+
+    <!-- Section label -->
+    <div class="sb-section-label">
+      <span>KNOWLEDGE BASE</span>
+      <span class="doc-counter" id="doc-counter">0 docs</span>
+    </div>
+
+    <!-- Document list -->
+    <div id="doc-list">
+      <div class="empty-docs">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <p><strong>NO DOCUMENTS YET</strong><br>Drop your files below to start.</p>
+      </div>
+    </div>
+
+    <!-- Upload zone -->
+    <div class="sb-upload">
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span class="drop-title">UPLOAD FILES</span>
+        <span class="drop-sub">PDF · DOCX · TXT · CSV · MD</span>
+      </div>
+      <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.docx" multiple/>
+      <div class="upload-progress">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" style="width:0%"></div>
+        </div>
+        <div class="progress-label"></div>
+      </div>
+    </div>
+
+    <!-- Clear all -->
+    <div class="sb-actions">
+      <button class="btn-clear-all" onclick="clearAllDocuments()" title="Remove all documents">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+        Clear all documents
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ── CHAT AREA ────────────────────────────────────────── -->
+  <main id="chat">
+
+    <!-- Header -->
+    <header class="chat-header">
+      <div class="header-left">
+        <div class="status-dot" id="status-dot"></div>
+        <h1 class="header-title">RAG ASSISTANT</h1>
+        <span class="header-status" id="status-text">Upload documents to begin</span>
+      </div>
+      <div class="header-actions">
+        <button class="neo-btn btn-theme" id="theme-btn" onclick="toggleTheme()" title="Toggle Light / Dark mode">
+          <span id="theme-icon">🌙</span>
+        </button>
+        <button class="neo-btn" id="debug-btn" onclick="toggleDebug()" title="Toggle debug mode">
+          🔬 DEBUG
+        </button>
+        <button class="neo-btn" onclick="clearChat()" title="Clear conversation">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.31"/>
+          </svg>
+          NEW CHAT
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter bar (appears when docs are selected) -->
+    <div class="filter-bar" id="filter-bar">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <span id="filter-label">Filtering selected docs</span>
+      <button class="btn-clear-filter" onclick="clearFilter()">Clear filter</button>
+    </div>
+
+    <!-- Messages -->
+    <div id="messages"></div>
+
+    <!-- Input -->
+    <div class="input-area">
+      <div class="input-wrap">
+        <div class="input-box">
+          <textarea id="q" placeholder="Ask anything about your uploaded documents…" rows="1"></textarea>
+          <div class="input-hint">Enter to send · Shift+Enter for newline</div>
+        </div>
+        <button id="send" disabled title="Send message">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// Inline helper to clear filter
+function clearFilter() {
+  if (typeof state !== 'undefined') {
+    state.selectedDocIds = [];
+    if (typeof renderDocList === 'function') renderDocList();
+    if (typeof updateFilterBar === 'function') updateFilterBar();
+    if (typeof updateChatStatus === 'function') updateChatStatus();
+  }
+}
+</script>
+<script src="/static/app.js"></script>
+</body>
+</html>
